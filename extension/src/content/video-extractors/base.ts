@@ -1,4 +1,4 @@
-export type Platform = 'douyin' | 'bilibili' | 'weibo' | 'kuaishou' | 'weixin-channel';
+export type Platform = 'douyin' | 'bilibili' | 'weibo' | 'kuaishou' | 'weixin-channel' | 'xiaohongshu';
 
 export interface VideoCapture {
   platform: Platform;

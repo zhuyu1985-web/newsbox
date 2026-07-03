@@ -114,6 +114,7 @@ export function VideoSaveView({ tabUrl: _tabUrl, capture, onOpenSettings }: Prop
     kuaishou: "快手",
     weibo: "微博",
     "weixin-channel": "微信视频号",
+    xiaohongshu: "小红书",
   };
 
   const platformLabel = platformLabels[capture.platform] ?? capture.platform;
