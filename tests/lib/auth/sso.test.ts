@@ -4,6 +4,7 @@ import {
   mobileToSystemEmail,
   parseCmcAuthResponse,
 } from "@/lib/auth/sso/parse-response";
+import { parseXiaoNuoAuthResponse } from "@/lib/auth/sso/parse-xiaonuo-response";
 import { buildSignedAuthUrl, urlEncode } from "@/lib/auth/sso/signature";
 
 const SAMPLE_CMC_RESPONSE = {
@@ -138,5 +139,91 @@ describe("fetchBusinessUserInfo", () => {
 
     expect(user.email).toBe("18200121923@gmail.com");
     expect(user.full_name).toBe("cmc96670a2d");
+  });
+});
+
+const SAMPLE_XIAONUO_RESPONSE = {
+  code: 200,
+  msg: "操作成功",
+  data: {
+    id: "1543837863788879871",
+    account: "superAdmin",
+    name: "小编",
+    nickname: "超级管理员",
+    email: "superAdmin@foxmail.com",
+    phone: "18117910220",
+    avatar: "data:image/png;base64,iVBORw0KGgo",
+  },
+  success: true,
+};
+
+describe("parseXiaoNuoAuthResponse", () => {
+  it("parses xiaonuo response with email and nickname", () => {
+    const user = parseXiaoNuoAuthResponse(SAMPLE_XIAONUO_RESPONSE);
+
+    expect(user.login_id).toBe("1543837863788879871");
+    expect(user.email).toBe("superadmin@foxmail.com");
+    expect(user.full_name).toBe("超级管理员");
+    expect(user.avatar_url).toBeNull();
+  });
+
+  it("falls back to phone email when email is missing", () => {
+    const user = parseXiaoNuoAuthResponse({
+      code: 200,
+      data: {
+        id: "99",
+        phone: "13000001111",
+        nickname: "测试",
+      },
+    });
+
+    expect(user.email).toBe("13000001111@gmail.com");
+  });
+
+  it("throws on non-success code", () => {
+    expect(() =>
+      parseXiaoNuoAuthResponse({ code: 401, msg: "token invalid", data: {} })
+    ).toThrow("token invalid");
+  });
+});
+
+describe("fetchXiaoNuoUserInfo", () => {
+  beforeEach(() => {
+    vi.stubEnv(
+      "SSO_XIAONUO_USER_INFO_API_URL",
+      "https://mms.demo.chinamcloud.cn/api/auth/b/getLoginUser"
+    );
+    vi.stubEnv("SSO_XIAONUO_EXTERNAL_SOURCE", "xiaonuo");
+    vi.stubEnv("SSO_API_TIMEOUT_MS", "5000");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("sends token header and parses response", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify(SAMPLE_XIAONUO_RESPONSE),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { fetchXiaoNuoUserInfo } = await import("@/lib/auth/sso/xiaonuo-client");
+    const user = await fetchXiaoNuoUserInfo({
+      xiaonuo_token: "H6XSeK1OaEwATwZYxXpiOV1U9GNXcCN7",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://mms.demo.chinamcloud.cn/api/auth/b/getLoginUser",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({
+          token: "H6XSeK1OaEwATwZYxXpiOV1U9GNXcCN7",
+        }),
+      })
+    );
+    expect(user.email).toBe("superadmin@foxmail.com");
+    expect(user.external_source).toBe("xiaonuo");
   });
 });

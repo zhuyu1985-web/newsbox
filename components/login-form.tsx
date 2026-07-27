@@ -84,7 +84,13 @@ export function LoginForm({
       router.push("/dashboard");
       router.refresh();
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "登录过程中发生错误");
+      const message =
+        error instanceof Error ? error.message : "登录过程中发生错误";
+      if (/fetch failed|Failed to fetch|NetworkError/i.test(message)) {
+        setError("无法连接认证服务，请检查 Supabase 地址是否可用或网络是否正常。");
+      } else {
+        setError(message);
+      }
     } finally {
       setIsLoading(false);
     }

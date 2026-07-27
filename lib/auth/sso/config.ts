@@ -51,3 +51,20 @@ export function getSsoApiTimeoutMs(): number {
   const raw = Number(process.env.SSO_API_TIMEOUT_MS ?? "10000");
   return Number.isFinite(raw) && raw > 0 ? raw : 10000;
 }
+
+/** 小诺（ChinaMediaCloud）单点登录 */
+export function isXiaoNuoSsoEnabled(): boolean {
+  return process.env.SSO_XIAONUO_ENABLED === "true";
+}
+
+export function getXiaoNuoUserInfoApiUrl(): string {
+  const url = process.env.SSO_XIAONUO_USER_INFO_API_URL?.trim();
+  if (!url) {
+    throw new Error("SSO_XIAONUO_USER_INFO_API_URL is not configured");
+  }
+  return url;
+}
+
+export function getXiaoNuoExternalSource(): string {
+  return (process.env.SSO_XIAONUO_EXTERNAL_SOURCE ?? "xiaonuo").trim();
+}

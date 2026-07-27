@@ -59,7 +59,8 @@ async function ensureProfileAndTrial(
 ) {
   const supabase = createServiceClient();
   const now = new Date().toISOString();
-  const externalSource = getSsoExternalSource();
+  const externalSource =
+    businessUser.external_source ?? getSsoExternalSource();
 
   const profileRow: Record<string, unknown> = {
     id: userId,
@@ -101,7 +102,8 @@ export async function findOrCreateSsoUser(
   businessUser: BusinessSsoUser
 ): Promise<{ userId: string; email: string; isNewUser: boolean }> {
   const supabase = createServiceClient();
-  const externalSource = getSsoExternalSource();
+  const externalSource =
+    businessUser.external_source ?? getSsoExternalSource();
 
   // 1. 优先按手机号转换后的邮箱关联（如 13027023530@gmail.com）
   let authUser = await findAuthUserByEmail(businessUser.email);

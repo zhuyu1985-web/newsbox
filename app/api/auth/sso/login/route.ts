@@ -3,6 +3,7 @@ import {
   establishSupabaseSession,
   fetchBusinessUserInfo,
   findOrCreateSsoUser,
+  formatSsoError,
   isSsoEnabled,
   sanitizeRedirectPath,
 } from "@/lib/auth/sso";
@@ -46,8 +47,7 @@ export async function POST(request: Request) {
       redirectTo,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "SSO 登录失败，请稍后重试";
+    const message = formatSsoError(error);
     return NextResponse.json({ error: message }, { status: 401 });
   }
 }

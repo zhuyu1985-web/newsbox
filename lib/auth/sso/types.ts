@@ -8,6 +8,12 @@ export interface BusinessSsoUser {
   email: string;
   full_name?: string | null;
   avatar_url?: string | null;
+  /** 覆盖全局 SSO_EXTERNAL_SOURCE，用于多 provider 并存 */
+  external_source?: string;
+}
+
+export interface XiaoNuoLoginParams {
+  xiaonuo_token: string;
 }
 
 export interface SsoLoginResult {
