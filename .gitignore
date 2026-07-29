@@ -59,6 +59,7 @@ logs/(日志文件)
 /scripts/*
 !/scripts/db-export-full.sh
 !/scripts/db-export-incremental.sh
+!/scripts/make-incremental-sql-idempotent.pl
 !/scripts/lib/
 /scripts/lib/*
 !/scripts/lib/normalize-database-url.py

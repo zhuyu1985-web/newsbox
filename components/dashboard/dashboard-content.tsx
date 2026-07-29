@@ -85,6 +85,7 @@ import {
   Bell,
   HelpCircle,
   Puzzle,
+  Terminal,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -105,6 +106,7 @@ import { StatsSection } from "@/components/settings/sections/StatsSection";
 import { AppearanceSection } from "@/components/settings/sections/AppearanceSection";
 import { TrashSection } from "@/components/settings/sections/TrashSection";
 import { AboutSection } from "@/components/settings/sections/AboutSection";
+import { DevelopersSection } from "@/components/settings/sections/DevelopersSection";
 import {
   consumeDirtyAnnotationNoteIds,
   peekDirtyAnnotationNoteIds,
@@ -213,7 +215,7 @@ interface Counts {
 type CreationMode = "url" | "quick" | "upload";
 type PrimaryNav = "collections" | "tags" | "annotations" | "archive" | "knowledge" | "settings";
 
-type SettingsTab = "account" | "rewards" | "stats" | "appearance" | "trash" | "about";
+type SettingsTab = "account" | "rewards" | "stats" | "appearance" | "developers" | "trash" | "about";
 
 type RawNote = NoteItem & {
   note_tags?: { tag_id: string; tags: NoteTag | null }[];
@@ -367,6 +369,7 @@ const settingsNavItems: Array<{ id: SettingsTab; label: string; Icon: any }> = [
   { id: "rewards", label: "会员奖励", Icon: Gift },
   { id: "stats", label: "用量统计", Icon: BarChart3 },
   { id: "appearance", label: "外观主题和字体", Icon: Palette },
+  { id: "developers", label: "开发者 / 集成", Icon: Terminal },
   { id: "trash", label: "最近删除", Icon: Trash2 },
   { id: "about", label: "关于 NewsBox", Icon: Info },
 ];
@@ -5535,6 +5538,7 @@ ${
             {settingsTab === "rewards" && <RewardsSection />}
             {settingsTab === "stats" && <StatsSection />}
             {settingsTab === "appearance" && <AppearanceSection />}
+            {settingsTab === "developers" && <DevelopersSection />}
             {settingsTab === "trash" && <TrashSection />}
             {settingsTab === "about" && <AboutSection />}
           </div>
