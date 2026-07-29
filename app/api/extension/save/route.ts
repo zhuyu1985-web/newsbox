@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyAuth } from "@/lib/auth/verify-extension-auth";
+import { upsertNote, attachTags } from "@/lib/services/notes-write";
 
 export async function POST(request: Request) {
   const auth = await verifyAuth(request);
@@ -33,81 +34,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if note already exists for this user + URL
-    const { data: existing } = await supabase
-      .from("notes")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("source_url", source_url)
-      .maybeSingle();
-
-    let noteId: string;
-    let isNew: boolean;
-
-    const noteData: Record<string, unknown> = {
+    const { noteId, isNew } = await upsertNote(supabase, user.id, {
       source_url,
-      title: title || null,
-      excerpt: excerpt || null,
-      content_html: content_html || null,
-      content_text: content_text ? content_text.substring(0, 5000) : null,
-      cover_image_url: cover_image_url || null,
-      author: author || null,
-      site_name: site_name || null,
-      published_at: published_at || null,
+      title,
+      excerpt,
+      content_html,
+      content_text,
+      cover_image_url,
+      author,
+      site_name,
+      published_at,
       content_type,
-      captured_at: new Date().toISOString(),
-      source_type: "url",
-    };
+      folder_id,
+    });
 
-    if (folder_id) {
-      noteData.folder_id = folder_id;
-    }
-
-    if (existing) {
-      // Update existing note；
-      // 命中既有行可能是软删除残留（用户删除后又重新抓取同一 URL），重置 deleted_at
-      // 否则页面看似保存成功，dashboard 和详情页都会按 deleted_at 把它过滤掉。
-      const { error } = await supabase
-        .from("notes")
-        .update({ ...noteData, deleted_at: null })
-        .eq("id", existing.id);
-
-      if (error) throw error;
-      noteId = existing.id;
-      isNew = false;
-    } else {
-      // Insert new note
-      const { data, error } = await supabase
-        .from("notes")
-        .insert({
-          user_id: user.id,
-          status: "unread",
-          ...noteData,
-        })
-        .select("id")
-        .single();
-
-      if (error) throw error;
-      noteId = data.id;
-      isNew = true;
-    }
-
-    // Handle tags
+    // Handle tags（更新时覆盖既有标签）
     if (tag_ids && tag_ids.length > 0) {
-      // Remove existing tags if updating
-      if (!isNew) {
-        await supabase
-          .from("note_tags")
-          .delete()
-          .eq("note_id", noteId);
-      }
-
-      // Insert new tag associations
-      const tagRows = tag_ids.map((tagId: string) => ({
-        note_id: noteId,
-        tag_id: tagId,
-      }));
-      await supabase.from("note_tags").insert(tagRows);
+      await attachTags(supabase, user.id, noteId, tag_ids, !isNew);
     }
 
     // If content is missing or too short, trigger server-side capture

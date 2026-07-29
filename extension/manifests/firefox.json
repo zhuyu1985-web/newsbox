@@ -9,17 +9,42 @@
       "strict_min_version": "121.0"
     }
   },
-  "permissions": ["activeTab", "storage", "contextMenus", "notifications", "alarms", "declarativeNetRequestWithHostAccess"],
-  "host_permissions": ["https://*.supabase.co/*", "http://localhost/*", "https://huasheng.cloud/*", "https://*.huasheng.cloud/*", "https://*.bilivideo.com/*", "https://*.hdslb.com/*"],
-  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "permissions": [
+    "activeTab",
+    "storage",
+    "contextMenus",
+    "notifications",
+    "alarms",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://*.supabase.co/*",
+    "http://localhost/*",
+    "https://huasheng.cloud/*",
+    "https://*.huasheng.cloud/*",
+    "https://*.bilivideo.com/*",
+    "https://*.hdslb.com/*",
+    "https://*.douyinvod.com/*",
+    "https://*.xhscdn.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
   "background": {
-    "scripts": ["background/service-worker.js"],
+    "scripts": [
+      "background/service-worker.js"
+    ],
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/index.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/index.js"
+      ],
       "run_at": "document_idle"
     }
   ],

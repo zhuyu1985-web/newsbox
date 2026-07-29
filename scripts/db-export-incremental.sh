@@ -19,10 +19,21 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 MANIFEST="backups/MANIFEST.md"
+IDEMPOTENT_SQL_FILTER="scripts/make-incremental-sql-idempotent.pl"
+
 if [[ ! -f "$MANIFEST" ]]; then
   echo "❌ 找不到 ${MANIFEST}，先跑一次全量导出（./scripts/db-export-full.sh）" >&2
   exit 1
 fi
+
+if [[ ! -f "$IDEMPOTENT_SQL_FILTER" ]]; then
+  echo "❌ 找不到 ${IDEMPOTENT_SQL_FILTER}" >&2
+  exit 1
+fi
+
+make_migration_idempotent() {
+  perl "$IDEMPOTENT_SQL_FILTER"
+}
 
 # ---- 1. 计算 DATE / VERSION ----
 DATE="${1:-$(date +%Y-%m-%d)}"
@@ -90,8 +101,8 @@ else
 -- 在已经恢复了基线 full.sql 的目标库上执行：
 --   psql "\$TARGET_DB_URL" -v ON_ERROR_STOP=1 -f incremental-schema.sql
 --
--- 多次执行安全性：依赖每个 migration 文件自身的 idempotency。
--- 项目惯例使用 IF NOT EXISTS / DO \$\$ ... \$\$，可重复执行。
+-- 多次执行安全性：导出时会为常见 DDL 自动补充存在性判断。
+-- 覆盖范围：CREATE TABLE / CREATE INDEX / ALTER TABLE ADD COLUMN / CREATE POLICY。
 -- ============================================================
 
 BEGIN;
@@ -101,7 +112,7 @@ EOF
       echo "-- ============================================================"
       echo "-- migration: $f"
       echo "-- ============================================================"
-      cat "$f"
+      make_migration_idempotent < "$f"
       echo ""
     done
     echo "COMMIT;"
@@ -132,6 +143,15 @@ ${MIGRATIONS_MD:-_无_}
 # 目标库已经恢复了 ${BASE_DATE} ${BASE_VERSION} 的 full.sql 之后
 psql "\$TARGET_DB_URL" -v ON_ERROR_STOP=1 -f incremental-schema.sql
 \`\`\`
+
+## 重复执行保护
+
+生成时会为常见 DDL 自动补充存在性判断：
+
+- \`CREATE TABLE\` -> \`CREATE TABLE IF NOT EXISTS\`
+- \`CREATE INDEX\` / \`CREATE UNIQUE INDEX\` -> \`... IF NOT EXISTS\`
+- \`ALTER TABLE ... ADD COLUMN\` -> \`ADD COLUMN IF NOT EXISTS\`
+- \`CREATE POLICY\` -> 先查 \`pg_policies\`，不存在才创建
 EOF
 
 # ---- 6. 追加 MANIFEST ----

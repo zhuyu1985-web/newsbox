@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { createHighlight, listHighlights } from "@/lib/services/highlights-write";
+import { ServiceError, statusFromError } from "@/lib/services/errors";
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
 
-    // 检查用户认证
     const {
       data: { user },
       error: authError,
@@ -16,57 +17,24 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { note_id, quote, range_data, range_start, range_end, color, timecode, screenshot_url } = body;
-
-    // 验证必填字段
-    if (!note_id || !quote || !color) {
-      return NextResponse.json(
-        { error: "缺少必填字段" },
-        { status: 400 }
-      );
+    try {
+      const highlight = await createHighlight(supabase, user.id, {
+        note_id: body.note_id,
+        quote: body.quote,
+        color: body.color,
+        range_data: body.range_data,
+        range_start: body.range_start,
+        range_end: body.range_end,
+        timecode: body.timecode,
+        screenshot_url: body.screenshot_url,
+      });
+      return NextResponse.json({ success: true, highlight });
+    } catch (err) {
+      if (err instanceof ServiceError) {
+        return NextResponse.json({ error: err.message }, { status: err.status });
+      }
+      throw err;
     }
-
-    // 验证笔记是否属于当前用户
-    const { data: note, error: noteError } = await supabase
-      .from("notes")
-      .select("id")
-      .eq("id", note_id)
-      .eq("user_id", user.id)
-      .single();
-
-    if (noteError || !note) {
-      return NextResponse.json(
-        { error: "笔记不存在或无权访问" },
-        { status: 403 }
-      );
-    }
-
-    // 创建高亮
-    const { data: highlight, error: insertError } = await supabase
-      .from("highlights")
-      .insert({
-        user_id: user.id,
-        note_id,
-        quote,
-        range_start: typeof range_start === "number" ? range_start : null,
-        range_end: typeof range_end === "number" ? range_end : null,
-        range_data,
-        color,
-        timecode: typeof timecode === "number" ? timecode : null,
-        screenshot_url: screenshot_url || null,
-      })
-      .select()
-      .single();
-
-    if (insertError) {
-      console.error("创建高亮失败:", insertError);
-      return NextResponse.json(
-        { error: "创建高亮失败", details: insertError.message },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({ success: true, highlight });
   } catch (error) {
     console.error("创建高亮出错:", error);
     return NextResponse.json(
@@ -80,7 +48,6 @@ export async function GET(request: Request) {
   try {
     const supabase = await createClient();
 
-    // 检查用户认证
     const {
       data: { user },
       error: authError,
@@ -90,34 +57,22 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "未授权" }, { status: 401 });
     }
 
-    // 从 URL 获取 note_id
     const { searchParams } = new URL(request.url);
     const note_id = searchParams.get("note_id");
 
     if (!note_id) {
-      return NextResponse.json(
-        { error: "缺少 note_id 参数" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "缺少 note_id 参数" }, { status: 400 });
     }
 
-    // 获取该笔记的所有高亮
-    const { data: highlights, error: fetchError } = await supabase
-      .from("highlights")
-      .select("*")
-      .eq("note_id", note_id)
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: true });
-
-    if (fetchError) {
-      console.error("获取高亮失败:", fetchError);
+    try {
+      const highlights = await listHighlights(supabase, user.id, note_id);
+      return NextResponse.json({ success: true, highlights });
+    } catch (err) {
       return NextResponse.json(
-        { error: "获取高亮失败", details: fetchError.message },
-        { status: 500 }
+        { error: err instanceof Error ? err.message : "获取高亮失败" },
+        { status: statusFromError(err) }
       );
     }
-
-    return NextResponse.json({ success: true, highlights: highlights || [] });
   } catch (error) {
     console.error("获取高亮出错:", error);
     return NextResponse.json(

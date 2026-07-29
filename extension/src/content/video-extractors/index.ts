@@ -4,6 +4,7 @@ import { DouyinExtractor } from './douyin';
 import { KuaishouExtractor } from './kuaishou';
 import { WeiboExtractor } from './weibo';
 import { WeixinChannelExtractor } from './weixin-channel';
+import { XiaohongshuExtractor } from './xiaohongshu';
 
 const REGISTRY: IVideoExtractor[] = [
   new BilibiliExtractor(),
@@ -11,6 +12,7 @@ const REGISTRY: IVideoExtractor[] = [
   new KuaishouExtractor(),
   new WeiboExtractor(),
   new WeixinChannelExtractor(),
+  new XiaohongshuExtractor(),
 ];
 
 export function findExtractor(url: string, doc: Document = document): IVideoExtractor | null {

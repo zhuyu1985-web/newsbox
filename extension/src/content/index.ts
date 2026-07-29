@@ -1,21 +1,29 @@
 import { extractPageContent } from "./extractor";
 import { extractVideoCapture, findExtractor } from "./video-extractors";
+import { extractPost } from "./post-extractors";
 
 // Listen for messages from background service worker or popup
 chrome.runtime.onMessage.addListener(
   (message: { type: string }, _sender, sendResponse) => {
     switch (message.type) {
       case "EXTRACT_CONTENT": {
-        try {
-          const content = extractPageContent();
-          sendResponse({ success: true, data: content });
-        } catch (error) {
-          sendResponse({
-            success: false,
-            error: error instanceof Error ? error.message : "Extraction failed",
+        // 先试平台图文提取器（抖音/小红书图文稿件），未命中回退通用抽取。
+        extractPost(window.location.href, document)
+          .then((post) => {
+            sendResponse({ success: true, data: post ?? extractPageContent() });
+          })
+          .catch((error) => {
+            try {
+              sendResponse({ success: true, data: extractPageContent() });
+            } catch {
+              sendResponse({
+                success: false,
+                error: error instanceof Error ? error.message : "Extraction failed",
+              });
+            }
           });
-        }
-        break;
+        // 异步响应：保持消息通道开启
+        return true;
       }
 
       case "EXTRACT_SELECTION": {
